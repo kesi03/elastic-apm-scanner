@@ -1,12 +1,15 @@
 import { Client } from "@elastic/elasticsearch";
 import chalk from "chalk";
 import Table from "cli-table3";
+import { writeFile } from "node:fs/promises";
 import ora from "ora";
 import pino from "pino";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { loadConfig, resolveSince } from "./config.js";
+import { createJunitReport } from "./junit.js";
 import { scanApm } from "./scanner.js";
+import { createSarifReport } from "./sarif.js";
 import type { Finding, Severity } from "./types.js";
 
 const logger = pino({ level: process.env.LOG_LEVEL ?? "info" });
@@ -83,6 +86,14 @@ async function main(): Promise<void> {
       string: true,
       description: "Dotted APM field path to report when present (repeatable)",
     })
+    .option("sarif", {
+      type: "string",
+      description: "Write findings as a SARIF 2.1.0 report to this file",
+    })
+    .option("junit", {
+      type: "string",
+      description: "Write findings as JUnit XML to this file",
+    })
     .strict()
     .help()
     .parse();
@@ -111,6 +122,16 @@ async function main(): Promise<void> {
         spinner.text = `Scanned ${count} APM events`;
       },
     });
+    if (args.sarif) {
+      await writeFile(
+        args.sarif,
+        `${JSON.stringify(createSarifReport(result.findings), null, 2)}\n`,
+        "utf8",
+      );
+    }
+    if (args.junit) {
+      await writeFile(args.junit, createJunitReport(result.findings), "utf8");
+    }
     spinner.succeed(`Scanned ${result.documentsScanned} APM events`);
     printFindings(result.findings);
     logger.info(
@@ -118,8 +139,8 @@ async function main(): Promise<void> {
       "APM scan complete",
     );
   } catch (error) {
-    spinner.fail("APM scan failed");
-    logger.error({ err: error }, "Unable to complete APM scan");
+    spinner.fail("APM scan or report writing failed");
+    logger.error({ err: error }, "Unable to complete scan or write report");
     process.exitCode = 1;
   } finally {
     await client.close();
