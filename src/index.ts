@@ -7,7 +7,9 @@ import pino from "pino";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { loadConfig, resolveSince } from "./config.js";
+import { writeExcelReport } from "./excel.js";
 import { createJunitReport } from "./junit.js";
+import { writePdfReport } from "./pdf.js";
 import { scanApm } from "./scanner.js";
 import { createSarifReport } from "./sarif.js";
 import type { Finding, Severity } from "./types.js";
@@ -94,6 +96,14 @@ async function main(): Promise<void> {
       type: "string",
       description: "Write findings as JUnit XML to this file",
     })
+    .option("excel", {
+      type: "string",
+      description: "Write findings as an Excel workbook to this file",
+    })
+    .option("pdf", {
+      type: "string",
+      description: "Write findings as a PDF report to this file",
+    })
     .strict()
     .help()
     .parse();
@@ -131,6 +141,12 @@ async function main(): Promise<void> {
     }
     if (args.junit) {
       await writeFile(args.junit, createJunitReport(result.findings), "utf8");
+    }
+    if (args.excel) {
+      await writeExcelReport(args.excel, result.findings);
+    }
+    if (args.pdf) {
+      await writePdfReport(args.pdf, result.findings);
     }
     spinner.succeed(`Scanned ${result.documentsScanned} APM events`);
     printFindings(result.findings);

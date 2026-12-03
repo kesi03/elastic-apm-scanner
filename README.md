@@ -62,6 +62,8 @@ pnpm dev -- --max-docs 10000
 pnpm dev -- --index "traces-apm*,logs-apm*" --hours 12 --max-docs 5000
 pnpm dev -- --attribute context.request.body --attribute http.request.body
 pnpm dev -- --sarif apm-results.sarif --junit apm-results.xml
+pnpm dev -- --excel apm-results.xlsx --pdf apm-results.pdf
+pnpm dev -- --sarif apm.sarif --junit apm.xml --excel apm.xlsx --pdf apm.pdf
 ```
 
 The default index pattern is `traces-apm*,logs-apm*`. `--max-docs` is optional;
@@ -71,10 +73,13 @@ Repeat `--attribute` for each dotted APM field path to report when it contains
 a non-empty payload. Comma-separated paths are also accepted. Attribute findings
 are informational and contain the field path only, not the payload.
 Use `--sarif <file>` to write a SARIF 2.1.0 report and `--junit <file>` to write
-JUnit XML; both options can be used in the same scan. JUnit reports represent
-each finding as a failed test case (including informational findings), or emit
-one passing test case when the scan has no findings. Both formats omit matched
-values.
+JUnit XML; `--excel <file>` and `--pdf <file>` write Excel workbooks and PDF
+reports. The Excel report has a filterable header and frozen first row; the PDF
+report uses a paginated findings table. All output options can be combined in
+one scan, and are written only when their corresponding option is provided.
+JUnit reports represent each finding as a failed test case (including
+informational findings), or emit one passing test case when the scan has no
+findings. All formats omit matched values.
 
 ## Detectors and severity
 
@@ -91,8 +96,8 @@ values.
 
 SQL detection looks for credential-like assignments in statement/query fields;
 it is not a SQL injection analyzer. The detector registry is in
-`src/detectors.ts`, so additional detectors can be added there. Severity levels
-also include `MEDIUM` and `INFORMATIONAL` for future detector rules.
+`src/detectors.ts`, so additional detectors can be added there. Supported
+severity levels are `CRITICAL`, `HIGH`, `MEDIUM`, `LOW`, and `INFORMATIONAL`.
 
 ## Development
 
